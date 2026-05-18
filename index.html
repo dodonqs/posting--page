@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConnectDev - Simulação de Feed e API</title>
+    <!-- Google Fonts (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom configurations for Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        /* Custom scrollbar for better visual quality */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.5; }
+            100% { transform: scale(0.95); opacity: 1; }
+        }
+        .pulse-active {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm transition-all duration-300">
+        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+            <!-- Logo & Brand -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-100">
+                    <i class="fa-solid fa-code text-xl"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-xl bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 to-violet-600">ConnectDev</span>
+                    <span class="hidden sm:inline-block text-xs bg-indigo-50 text-indigo-700 font-semibold px-2 py-0.5 rounded-full ml-2">API sandbox</span>
+                </div>
+            </div>
+
+            <!-- Fake Search bar for context -->
+            <div class="hidden md:flex items-center bg-gray-100 rounded-full px-4 py-2 w-80 border border-transparent focus-within:border-indigo-400 focus-within:bg-white transition-all">
+                <i class="fa-solid fa-magnifying-glass text-gray-400 mr-2"></i>
+                <input type="text" placeholder="Pesquisar na API..." class="bg-transparent border-none outline-none text-sm w-full text-gray-600">
+            </div>
+
+            <!-- User Menu & Network Info -->
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-full text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 relative flex"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>
+                    <span>JSONPlaceholder Online</span>
+                </div>
+                <img src="https://placehold.co/100x100/4f46e5/ffffff?text=U" alt="Foto de perfil do Usuário" class="w-10 h-10 rounded-full border-2 border-indigo-100 shadow-inner">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Column: User Profile Sidebar (Desktop) -->
+        <aside class="lg:col-span-3 space-y-6">
+            <div class="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm transition-all duration-300 hover:shadow-md">
+                <!-- Cover Image -->
+                <div class="h-16 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+                <!-- Profile details -->
+                <div class="p-5 text-center relative -mt-10">
+                    <img src="https://placehold.co/100x100/4f46e5/ffffff?text=FROM" alt="Avatar de From" class="w-20 h-20 rounded-2xl mx-auto border-4 border-white shadow-md">
+                    <h3 class="font-bold text-gray-800 text-lg mt-3">From</h3>
+                    <p class="text-xs text-gray-500 font-medium">Desenvolvedor Front-End em Aprendizado 🚀</p>
+                    
+                    <div class="mt-4 pt-4 border-t border-gray-100 grid grid-cols-2 gap-2 text-left text-xs">
+                        <div>
+                            <span class="block text-gray-400">Posts Enviados</span>
+                            <span id="counter-posts" class="font-bold text-indigo-600 text-sm">0</span>
+                        </div>
+                        <div>
+                            <span class="block text-gray-400">API Status</span>
+                            <span class="font-bold text-emerald-600 text-sm">201 OK</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Information Sandbox Info Card -->
+            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-lg space-y-3 relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 w-32 h-32 bg-indigo-500 rounded-full opacity-10 blur-xl"></div>
+                <div class="flex items-center space-x-2 text-indigo-400">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                    <h4 class="font-semibold text-sm tracking-wide uppercase">Sandbox Instrutivo</h4>
+                </div>
+                <p class="text-xs text-gray-300 leading-relaxed">
+                    Estamos utilizando o método <code class="bg-slate-800 text-indigo-300 px-1 py-0.5 rounded text-[10px] font-mono">POST</code> para simular a criação de recursos na API de testes. Ela simulará o salvamento e nos retornará o objeto criado com um ID único gerado pelo servidor!
+                </p>
+                <div class="text-[10px] text-gray-400 border-t border-slate-800 pt-3">
+                    URL Alvo: <span class="font-mono text-indigo-300">posts</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Center Column: Post Creator & Post Render feed -->
+        <section class="lg:col-span-9 space-y-6">
+            
+            <!-- Toast Notification Box (Hidden by default, custom replacement for alert) -->
+            <div id="toast-success" class="hidden transform translate-y-[-10px] opacity-0 transition-all duration-300 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-4 flex items-start space-x-3 shadow-sm">
+                <div class="bg-emerald-500 text-white p-1 rounded-lg">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div class="flex-grow">
+                    <h5 class="font-bold text-sm">Sucesso na API! (Status 201 Created)</h5>
+                    <p class="text-xs text-emerald-700 mt-0.5">O servidor fictício recebeu os dados com sucesso e retornou o seu novo objeto de post.</p>
+                </div>
+                <button type="button" onclick="closeToast()" class="text-emerald-500 hover:text-emerald-700 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Creator Form Box -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+                <div class="flex items-center space-x-3 pb-2 border-b border-gray-100">
+                    <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i class="fa-solid fa-pen-fancy"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-gray-800 text-base">Nova Publicação</h2>
+                        <p class="text-xs text-gray-400">Envie dados formatados para a API aberta do JSONPlaceholder</p>
+                    </div>
+                </div>
+
+                <!-- FORMULÁRIO DE CRIAÇÃO -->
+                <form id="post-form" class="space-y-4">
+                    <!-- Title Input -->
+                    <div>
+                        <label for="titulo-input" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Título do Post</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                                <i class="fa-solid fa-heading"></i>
+                            </span>
+                            <input 
+                                type="text" 
+                                id="titulo-input" 
+                                required
+                                placeholder="Insira o título principal da sua publicação..." 
+                                class="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm font-medium text-gray-800"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Content/Body Textarea -->
+                    <div>
+                        <label for="conteudo-input" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Conteúdo do Post</label>
+                        <textarea 
+                            id="conteudo-input" 
+                            rows="4" 
+                            required
+                            placeholder="Escreva algo incrível... Conte uma história, compartilhe uma dica de desenvolvimento ou discuta sobre APIs modernas!" 
+                            class="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl outline-none focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 transition-all text-sm text-gray-700 resize-none"
+                        ></textarea>
+                    </div>
+
+                    <!-- Footer Options & Submit Button -->
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between pt-2 gap-3">
+                        <div class="flex items-center space-x-3 text-gray-400 text-xs px-1">
+                            <span class="flex items-center hover:text-indigo-600 cursor-pointer transition">
+                                <i class="fa-regular fa-image mr-1.5 text-base"></i> Foto
+                            </span>
+                            <span class="flex items-center hover:text-indigo-600 cursor-pointer transition">
+                                <i class="fa-solid fa-video mr-1.5 text-base"></i> Vídeo
+                            </span>
+                            <span class="flex items-center hover:text-indigo-600 cursor-pointer transition">
+                                <i class="fa-regular fa-calendar-days mr-1.5 text-base"></i> Evento
+                            </span>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <button 
+                            type="submit" 
+                            id="btn-submit" 
+                            class="relative bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-sm py-3 px-6 rounded-xl hover:from-indigo-700 hover:to-violet-700 focus:outline-none focus:ring-2 focus:ring-indigo-300 shadow-md shadow-indigo-100 active:scale-[0.98] transition-all flex items-center justify-center space-x-2"
+                        >
+                            <span id="btn-text">Publicar Post</span>
+                            <!-- Loading spinner element (hidden by default) -->
+                            <div id="btn-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Render & Display Results Area -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-gray-800 text-sm tracking-wide uppercase">Retorno Direto dos IDs de Renderização (Requisitado)</h3>
+                    <span class="text-xs text-gray-400">Elemento em Tempo Real</span>
+                </div>
+
+                <!-- Strictly requested renderer container matching: h2#renderizador-titulo and p#renderizador-conteudo -->
+                <div class="bg-gradient-to-br from-indigo-50 to-slate-50 border border-indigo-100 rounded-2xl p-6 shadow-sm relative overflow-hidden">
+                    <div class="absolute top-4 right-4 bg-indigo-100 text-indigo-800 text-[10px] font-bold px-2 py-0.5 rounded-full tracking-wider uppercase">
+                        Renderização Direta
+                    </div>
+                    <!-- Empty initially, styled to be filled dynamically -->
+                    <h2 id="renderizador-titulo" class="text-xl font-extrabold text-slate-800 mb-2 empty:after:content-['Aguardando_envio_do_primeiro_post...'] empty:after:text-gray-400 empty:after:font-normal empty:after:text-sm"></h2>
+                    <p id="renderizador-conteudo" class="text-sm text-slate-600 leading-relaxed empty:after:content-['O_conteúdo_retornado_pela_API_será_mostrado_aqui_para_demonstrar_a_vinculação_de_seletores.'] empty:after:text-gray-400 empty:after:italic empty:after:text-xs"></p>
+                </div>
+            </div>
+
+            <!-- Feed Visual Simulation (To give an awesome LinkedIn feel) -->
+            <div class="space-y-4">
+                <h3 class="font-bold text-gray-800 text-sm tracking-wide uppercase">Linha do Tempo / Feed</h3>
+                
+                <!-- Skeleton Loader simulated during request -->
+                <div id="skeleton-loader" class="hidden bg-white rounded-2xl border border-gray-100 p-6 space-y-4 animate-pulse">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-gray-200 rounded-full"></div>
+                        <div class="flex-grow space-y-2">
+                            <div class="h-3 bg-gray-200 rounded w-1/4"></div>
+                            <div class="h-2.5 bg-gray-200 rounded w-1/6"></div>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+                        <div class="h-3 bg-gray-200 rounded w-full"></div>
+                        <div class="h-3 bg-gray-200 rounded w-5/6"></div>
+                    </div>
+                </div>
+
+                <!-- Feed Container where dynamically posted cards will also appear -->
+                <div id="feed-container" class="space-y-4">
+                    <!-- Default Static Post for illustration (Mocked Post) -->
+                    <article class="bg-white rounded-2xl border border-gray-100 p-6 shadow-sm space-y-4 hover:shadow-md transition">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <img src="https://placehold.co/100x100/1e293b/ffffff?text=M" alt="Avatar do Mentor" class="w-10 h-10 rounded-full border border-gray-100">
+                                <div>
+                                    <h4 class="font-bold text-gray-800 text-sm">Guia do Curso</h4>
+                                    <p class="text-[10px] text-gray-400 font-medium">Mentor de Tecnologia • Há 2 horas</p>
+                                </div>
+                            </div>
+                            <span class="text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded-md font-medium">Exemplo Inicial</span>
+                        </div>
+                        <div class="space-y-2">
+                            <h3 class="font-bold text-gray-800 text-base">📘 Dica para o Sucesso no Desafio!</h3>
+                            <p class="text-sm text-gray-600 leading-relaxed">
+                                Lembre-se, pequeno gafanhoto! O importante de usar o <code class="bg-slate-50 text-indigo-600 font-mono px-1 rounded">fetch</code> com <code class="bg-slate-50 text-indigo-600 font-mono px-1 rounded">method: "POST"</code> é que ele simula o salvamento de dados. Ao submeter o formulário acima, nós interceptaremos o evento padrão e faremos a conexão mágica com a API remota!
+                            </p>
+                        </div>
+                        <div class="flex items-center justify-between pt-4 border-t border-gray-50 text-gray-400 text-xs">
+                            <button type="button" class="hover:text-indigo-600 transition flex items-center space-x-1"><i class="fa-regular fa-thumbs-up"></i> <span>Gostei</span></button>
+                            <button type="button" class="hover:text-indigo-600 transition flex items-center space-x-1"><i class="fa-regular fa-comment"></i> <span>Comentar</span></button>
+                            <button type="button" class="hover:text-indigo-600 transition flex items-center space-x-1"><i class="fa-solid fa-share-nodes"></i> <span>Compartilhar</span></button>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Footer of Page -->
+    <footer class="bg-white border-t border-gray-200 py-6 mt-12 text-center text-xs text-gray-400">
+        <p>© 2026 ConnectDev Sandbox. Desenvolvido para fins educacionais de Front-End dinâmico.</p>
+    </footer>
+
+    <script>
+        // SELETORES REQUISITADOS
+        // 1. Inputs de Entrada
+        const formulario = document.querySelector('#post-form');
+        const titulo = document.querySelector('#titulo-input');
+        const conteudo = document.querySelector('#conteudo-input');
+
+        // 2. Elementos de Renderização de Saída (Exatamente conforme os Requisitos)
+        const tituloRenderizar = document.querySelector('#renderizador-titulo');
+        const conteudoRenderizar = document.querySelector('#renderizador-conteudo');
+
+        // Seletores de Suporte Visual para a Interface (UI)
+        const btnSubmit = document.querySelector('#btn-submit');
+        const btnText = document.querySelector('#btn-text');
+        const btnSpinner = document.querySelector('#btn-spinner');
+        const toastSuccess = document.querySelector('#toast-success');
+        const skeletonLoader = document.querySelector('#skeleton-loader');
+        const feedContainer = document.querySelector('#feed-container');
+        const counterPosts = document.querySelector('#counter-posts');
+
+        // Estado interno para contar postagens
+        let totalPostedCount = 0;
+
+        // EVENTO DE SUBMIT (Requisito 2.1 e 2.2)
+        formulario.addEventListener('submit', function (event) {
+            // Evitar o recarregamento padrão da página (Requisito 2.3)
+            event.preventDefault();
+
+            // Mudar o botão para o estado de Carregando/Aguardando API
+            setLoadingState(true);
+
+            // Montar o objeto estrito de dados conforme a especificação do desafio (Requisito 2.4 / 2.4.1)
+            const data = {
+                title: titulo.value,
+                body: conteudo.value, 
+                userId: 1
+            };
+
+            // Fazer a requisição para a API Aberta JSONPlaceholder (Requisito de Especificação)
+            fetch('https://jsonplaceholder.typicode.com/posts', {
+                method: "POST",
+                body: JSON.stringify(data),
+                headers: {
+                    "Content-type": "application/json; charset=UTF-8"
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Falha na resposta do servidor.');
+                }
+                return response.json();
+            })
+            // Segundo "then" onde ocorre a mágica do projeto (Especificação do Desafio)
+            .then(jsonResponse => {
+                // RENDERIZAÇÃO obrigatória nos seletores específicos
+                tituloRenderizar.innerHTML = data.title;
+                // Fazemos o mesmo para o conteudoRenderizar
+                conteudoRenderizar.innerHTML = data.body;
+
+                // Incrementar contador de posts dinâmicos criados
+                totalPostedCount++;
+                counterPosts.textContent = totalPostedCount;
+
+                // Adicionar o post de forma espetacular ao nosso Feed Visual (Simulador de Rede Social)
+                addNewPostToVisualFeed(jsonResponse);
+
+                // Exibir Toast animado de Sucesso na API
+                showNotification();
+
+                // Resetar os inputs do formulário para o usuário escrever novos posts
+                formulario.reset();
+            })
+            .catch(error => {
+                console.error('Erro na requisição à API:', error);
+                showCustomError();
+            })
+            .finally(() => {
+                // Voltar o botão ao estado normal de clique
+                setLoadingState(false);
+            });
+        });
+
+        // FUNÇÃO AUXILIAR: Muda os estados de Carregando da Interface
+        function setLoadingState(isLoading) {
+            if (isLoading) {
+                btnSubmit.disabled = true;
+                btnSubmit.classList.add('opacity-80', 'cursor-not-allowed');
+                btnText.textContent = "Publicando...";
+                btnSpinner.classList.remove('hidden');
+                skeletonLoader.classList.remove('hidden');
+            } else {
+                btnSubmit.disabled = false;
+                btnSubmit.classList.remove('opacity-80', 'cursor-not-allowed');
+                btnText.textContent = "Publicar Post";
+                btnSpinner.classList.add('hidden');
+                skeletonLoader.classList.add('hidden');
+            }
+        }
+
+        // FUNÇÃO AUXILIAR: Insere o post criado no feed dinamicamente para aumentar o valor visual
+        function addNewPostToVisualFeed(postData) {
+            // Criamos um novo elemento article estilizado
+            const newArticle = document.createElement('article');
+            newArticle.className = "bg-white rounded-2xl border-2 border-indigo-100 p-6 shadow-md space-y-4 hover:shadow-lg transition-all duration-300 transform translate-y-2 opacity-0 animate-fade-in";
+            
+            // Formatamos a hora atual para o post simulado
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            newArticle.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <img src="https://placehold.co/100x100/4f46e5/ffffff?text=FROM" alt="Avatar de From" class="w-10 h-10 rounded-full border border-indigo-100">
+                        <div>
+                            <h4 class="font-bold text-gray-800 text-sm">From</h4>
+                            <p class="text-[10px] text-gray-400 font-medium">Você • Criado às ${timeStr}</p>
+                        </div>
+                    </div>
+                    <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md font-bold flex items-center space-x-1">
+                        <i class="fa-solid fa-server mr-1"></i> ID API: ${postData.id || 101}
+                    </span>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="font-bold text-gray-800 text-base">${escapeHTML(postData.title)}</h3>
+                    <p class="text-sm text-gray-600 leading-relaxed">${escapeHTML(postData.body)}</p>
+                </div>
+                <div class="flex items-center justify-between pt-4 border-t border-gray-50 text-gray-400 text-xs">
+                    <button type="button" class="hover:text-indigo-600 transition flex items-center space-x-1" onclick="likePost(this)"><i class="fa-regular fa-thumbs-up"></i> <span>Gostei (<span class="like-count">0</span>)</span></button>
+                    <button type="button" class="hover:text-indigo-600 transition flex items-center space-x-1"><i class="fa-regular fa-comment"></i> <span>Comentar</span></button>
+                    <button type="button" class="hover:text-indigo-600 transition flex items-center space-x-1"><i class="fa-solid fa-share-nodes"></i> <span>Compartilhar</span></button>
+                </div>
+            `;
+
+            // Inserir no topo do feed simulado
+            feedContainer.insertBefore(newArticle, feedContainer.firstChild);
+
+            // Forçar reflow para ativar animação de fade-in
+            setTimeout(() => {
+                newArticle.classList.remove('translate-y-2', 'opacity-0');
+                newArticle.classList.add('translate-y-0', 'opacity-100');
+            }, 50);
+        }
+
+        // FUNÇÃO AUXILIAR: Escapar caracteres especiais para evitar XSS no input do usuário
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag] || tag)
+            );
+        }
+
+        // Interação simples de Likes no Feed
+        function likePost(button) {
+            const countSpan = button.querySelector('.like-count');
+            let count = parseInt(countSpan.textContent);
+            count++;
+            countSpan.textContent = count;
+            button.classList.add('text-indigo-600');
+            button.querySelector('i').className = "fa-solid fa-thumbs-up animate-bounce";
+            setTimeout(() => {
+                button.querySelector('i').className = "fa-solid fa-thumbs-up";
+            }, 300);
+        }
+
+        // Gerenciamento de Notificação de Sucesso (Toast)
+        function showNotification() {
+            toastSuccess.classList.remove('hidden');
+            setTimeout(() => {
+                toastSuccess.classList.remove('translate-y-[-10px]', 'opacity-0');
+                toastSuccess.classList.add('translate-y-0', 'opacity-100');
+            }, 10);
+
+            // Auto-hide após 6 segundos
+            setTimeout(() => {
+                closeToast();
+            }, 6000);
+        }
+
+        function closeToast() {
+            toastSuccess.classList.remove('translate-y-0', 'opacity-100');
+            toastSuccess.classList.add('translate-y-[-10px]', 'opacity-0');
+            setTimeout(() => {
+                toastSuccess.classList.add('hidden');
+            }, 300);
+        }
+
+        function showCustomError() {
+            // Em vez de usar alert() proibido, criamos um log de erro visual no console ou console customizado
+            console.warn("Erro ao tentar acessar a rota JSONPlaceholder.");
+        }
+    </script>
+</body>
+</html>
